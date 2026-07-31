@@ -1,0 +1,247 @@
+<!doctype html>
+{% load static %}
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light">
+    <title>Portfolio Optimizer | Allocation Workbench</title>
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+  </head>
+  <body>
+    <main class="app-shell">
+      <header class="topbar">
+        <a class="brand" href="/" aria-label="Portfolio Optimizer home">
+          <span class="brand-mark">P</span>
+          <span class="brand-copy">
+            <strong>Portfolio Optimizer</strong>
+            <small>Allocation workbench</small>
+          </span>
+        </a>
+
+        <div class="topbar-status" aria-label="Application status">
+          <span class="status-dot"></span>
+          <span>Research mode</span>
+        </div>
+      </header>
+
+      <nav class="workflow-strip" aria-label="Optimization workflow">
+        <span class="workflow-label">Workflow</span>
+        <ol>
+          <li class="active" aria-current="step">
+            <span>01</span>
+            <strong>Configure</strong>
+          </li>
+          <li>
+            <span>02</span>
+            <strong>Optimize</strong>
+          </li>
+          <li>
+            <span>03</span>
+            <strong>Interpret</strong>
+          </li>
+        </ol>
+      </nav>
+
+      <section class="page-heading">
+        <div>
+          <span class="eyebrow">New analysis</span>
+          <h1>Build the model input.</h1>
+          <p>Define the market, historical window, and allocation objective for this run.</p>
+        </div>
+        <div class="data-source">
+          <span>Data source</span>
+          <strong>Yahoo Finance</strong>
+          <small>Adjusted daily prices</small>
+        </div>
+      </section>
+
+      <section class="workspace">
+        <form id="optimizer-form" class="tool-panel optimizer-panel" method="post" action="/display/" novalidate>
+          {% csrf_token %}
+
+          <section class="form-section">
+            <div class="section-heading">
+              <span class="section-index">01</span>
+              <div>
+                <h2>Market and assets</h2>
+                <p>Choose one market and enter at least two symbols.</p>
+              </div>
+            </div>
+
+            <fieldset class="market-fieldset">
+              <legend>Market</legend>
+              <div class="segmented-control">
+                <label>
+                  <input type="radio" name="exchange" value="US" checked>
+                  <span>United States</span>
+                </label>
+                <label>
+                  <input type="radio" name="exchange" value="INDIA">
+                  <span>India / NSE-BSE</span>
+                </label>
+              </div>
+            </fieldset>
+
+            <label class="field field-full" for="tickers">
+              <span>Stock tickers</span>
+              <input
+                id="tickers"
+                name="tickers"
+                type="text"
+                value="AAPL, MSFT, GOOGL"
+                autocomplete="off"
+                spellcheck="false"
+                aria-describedby="ticker-help"
+                required
+              >
+              <small id="ticker-help">Separate symbols with commas.</small>
+              <small id="history-requirement" class="field-requirement hidden">
+                Minimum 30 trading days per stock for minimum volatility.
+              </small>
+            </label>
+
+            <div class="preset-row" aria-label="Ticker presets">
+              <button type="button" class="preset-button" data-exchanges="US" data-tickers="AAPL, MSFT, GOOGL">Mega cap</button>
+              <button type="button" class="preset-button" data-exchanges="US" data-tickers="NVDA, AMD, AVGO">Semiconductors</button>
+              <button type="button" class="preset-button" data-exchanges="US" data-tickers="JPM, BAC, GS">Banks</button>
+              <button type="button" class="preset-button hidden" data-exchanges="INDIA" data-tickers="RELIANCE, TCS, HDFCBANK">Market leaders</button>
+              <button type="button" class="preset-button hidden" data-exchanges="INDIA" data-tickers="TCS, INFY, HCLTECH">Technology</button>
+              <button type="button" class="preset-button hidden" data-exchanges="INDIA" data-tickers="HDFCBANK, ICICIBANK, SBIN">Banks</button>
+              <button type="button" class="preset-button hidden" data-exchanges="INDIA" data-tickers="500325, 500209, 500112">BSE listings</button>
+            </div>
+          </section>
+
+          <section class="form-section">
+            <div class="section-heading">
+              <span class="section-index">02</span>
+              <div>
+                <h2>Analysis window</h2>
+                <p>Set the historical period and annual risk-free assumption.</p>
+              </div>
+            </div>
+
+            <div class="field-grid">
+              <label class="field" for="start-date">
+                <span>Start date</span>
+                <input id="start-date" name="startDate" type="date" required>
+              </label>
+
+              <label class="field" for="end-date">
+                <span>End date</span>
+                <input id="end-date" name="endDate" type="date" required>
+              </label>
+
+              <label class="field" for="risk-free-rate">
+                <span>Risk-free rate</span>
+                <div class="suffix-input">
+                  <input
+                    id="risk-free-rate"
+                    name="riskFreeRate"
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    value="4"
+                    required
+                  >
+                  <span>%</span>
+                </div>
+              </label>
+            </div>
+          </section>
+
+          <section class="form-section objective-section">
+            <div class="section-heading">
+              <span class="section-index">03</span>
+              <div>
+                <h2>Optimization objective</h2>
+                <p>Select the allocation rule the engine should evaluate.</p>
+              </div>
+            </div>
+
+            <fieldset class="goal-fieldset">
+              <legend>Objective</legend>
+              <div class="goal-options">
+                <label class="goal-card">
+                  <input type="radio" name="optimizationGoal" value="max_sharpe" checked>
+                  <span>
+                    <strong>Max Sharpe</strong>
+                    <small>Return per unit of risk</small>
+                  </span>
+                </label>
+
+                <label class="goal-card">
+                  <input type="radio" name="optimizationGoal" value="min_volatility">
+                  <span>
+                    <strong>Min volatility</strong>
+                    <small>Lowest estimated risk</small>
+                  </span>
+                </label>
+
+                <label class="goal-card">
+                  <input type="radio" name="optimizationGoal" value="equal_weight">
+                  <span>
+                    <strong>Equal weight</strong>
+                    <small>Same allocation per asset</small>
+                  </span>
+                </label>
+              </div>
+            </fieldset>
+          </section>
+
+          <div class="form-footer">
+            <span id="form-message" class="form-message" aria-live="polite"></span>
+            <button id="optimizer-submit" class="primary-button" type="submit">
+              <span class="button-label">Run optimization</span>
+              <span class="button-spinner" aria-hidden="true"></span>
+            </button>
+          </div>
+        </form>
+
+        <aside class="summary-column">
+          <section class="tool-panel selection-panel">
+            <div class="aside-heading">
+              <span class="eyebrow">Live selection</span>
+              <strong id="asset-count">3 assets</strong>
+            </div>
+            <div id="ticker-chips" class="ticker-chips" aria-live="polite"></div>
+          </section>
+
+          <section class="tool-panel summary-panel">
+            <div class="summary-row">
+              <span>Market</span>
+              <strong id="summary-exchange">United States</strong>
+            </div>
+            <div class="summary-row">
+              <span>Window</span>
+              <strong id="summary-dates">-</strong>
+            </div>
+            <div class="summary-row">
+              <span>Objective</span>
+              <strong id="summary-goal">-</strong>
+            </div>
+            <div class="summary-row">
+              <span>Risk-free rate</span>
+              <strong id="summary-risk-free">-</strong>
+            </div>
+          </section>
+
+          <section class="model-readiness" aria-live="polite">
+            <span class="status-dot"></span>
+            <div>
+              <strong>Model ready</strong>
+              <small>Inputs are checked before market data is requested.</small>
+            </div>
+          </section>
+
+          <section class="research-note">
+            <span>Research disclaimer</span>
+            <p>Outputs are estimates based on historical data, not financial advice or a guarantee of future results.</p>
+          </section>
+        </aside>
+      </section>
+    </main>
+
+    <script src="{% static 'js/main.js' %}"></script>
+  </body>
+</html>

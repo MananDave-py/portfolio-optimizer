@@ -1,0 +1,11 @@
+django
+djangorestframework
+fastapi
+uvicorn
+requests
+numpy
+pandas
+scipy
+yfinance
+openai
+python-dotenv

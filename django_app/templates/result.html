@@ -1,0 +1,294 @@
+<!doctype html>
+{% load static %}
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light">
+    <title>Portfolio Optimizer | Results</title>
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+  </head>
+  <body>
+    <main class="app-shell">
+      <header class="topbar">
+        <a class="brand" href="/" aria-label="Portfolio Optimizer home">
+          <span class="brand-mark">P</span>
+          <span class="brand-copy">
+            <strong>Portfolio Optimizer</strong>
+            <small>Allocation workbench</small>
+          </span>
+        </a>
+        <a class="secondary-button" href="/">New analysis</a>
+      </header>
+
+      <nav class="workflow-strip" aria-label="Optimization workflow">
+        <span class="workflow-label">Workflow</span>
+        <ol>
+          <li class="complete">
+            <span>01</span>
+            <strong>Configure</strong>
+          </li>
+          <li class="complete">
+            <span>02</span>
+            <strong>Optimize</strong>
+          </li>
+          <li class="active" aria-current="step">
+            <span>03</span>
+            <strong>Interpret</strong>
+          </li>
+        </ol>
+      </nav>
+
+      {% if error %}
+        <section class="error-state">
+          <span class="error-code">Optimization unavailable</span>
+          <h1>The portfolio could not be calculated.</h1>
+          <p>{{ error }}</p>
+          <a class="primary-button" href="/">Review inputs</a>
+        </section>
+      {% endif %}
+
+      {% if display_result %}
+        <section class="result-heading">
+          <div>
+            <span class="eyebrow">Optimization complete</span>
+            <h1>{{ display_result.optimization_goal }}</h1>
+            {% if display_request %}
+              <p>{{ display_request.exchange }} / {{ display_request.tickers }}</p>
+            {% endif %}
+          </div>
+          <div class="result-stamp">
+            <span>Model</span>
+            <strong>Long-only</strong>
+            <small>Historical estimate</small>
+          </div>
+        </section>
+
+        {% if display_request %}
+          <section class="analysis-ribbon" aria-label="Analysis configuration">
+            <div>
+              <span>Market</span>
+              <strong>{{ display_request.exchange }}</strong>
+            </div>
+            <div>
+              <span>Historical window</span>
+              <strong>{{ display_request.date_range }}</strong>
+            </div>
+            <div>
+              <span>Risk-free rate</span>
+              <strong>{{ display_request.risk_free_rate }}</strong>
+            </div>
+            <div>
+              <span>Universe</span>
+              <strong>{{ display_result.weights|length }} assets</strong>
+            </div>
+          </section>
+        {% endif %}
+
+        <section class="metric-grid" aria-label="Portfolio metrics">
+          <article class="metric-card primary-metric">
+            <span>Expected annual return</span>
+            <strong>{{ display_result.expected_return }}</strong>
+            <small>{{ display_result.return_timeframe }}</small>
+          </article>
+          <article class="metric-card">
+            <span>Volatility</span>
+            <strong>{{ display_result.volatility }}</strong>
+            <small>Annualized risk</small>
+          </article>
+          <article class="metric-card">
+            <span>Sharpe ratio</span>
+            <strong>{{ display_result.sharpe_ratio }}</strong>
+            <small>Risk-adjusted return</small>
+          </article>
+          <article class="metric-card">
+            <span>Variance</span>
+            <strong>{{ display_result.variance }}</strong>
+            <small>Dispersion measure</small>
+          </article>
+        </section>
+
+        <section class="tool-panel allocation-panel">
+          <div class="section-line">
+            <div>
+              <span class="eyebrow">Portfolio construction</span>
+              <h2>Target allocation</h2>
+            </div>
+            <span>{{ display_result.optimization_goal }}</span>
+          </div>
+
+          <div class="allocation-layout">
+            <div class="allocation-visual">
+              <div
+                id="allocation-chart"
+                class="allocation-chart"
+                role="img"
+                aria-label="Portfolio allocation chart"
+              >
+                <div class="allocation-chart-center">
+                  <strong>{{ display_result.weights|length }}</strong>
+                  <span>assets</span>
+                </div>
+              </div>
+
+              <dl class="allocation-diagnostics">
+                <div>
+                  <dt>Largest position</dt>
+                  <dd>{{ display_result.largest_position }}</dd>
+                </div>
+                <div>
+                  <dt>Effective assets</dt>
+                  <dd>{{ display_result.effective_assets }}</dd>
+                </div>
+                <div>
+                  <dt>Risk premium</dt>
+                  <dd>{{ display_result.risk_premium }}</dd>
+                </div>
+              </dl>
+            </div>
+
+            <div class="allocation-table">
+              <div class="allocation-table-heading">
+                <span>Asset</span>
+                <span>Target weight</span>
+              </div>
+
+              <div class="allocation-list">
+                {% for holding in display_result.weights %}
+                  <div
+                    class="allocation-row"
+                    data-weight="{{ holding.weight_value }}"
+                    style="--target-weight: {{ holding.weight_value }}%;"
+                  >
+                    <span class="allocation-swatch" aria-hidden="true"></span>
+                    <span class="allocation-ticker">{{ holding.ticker }}</span>
+                    <div class="allocation-track" aria-hidden="true">
+                      <i></i>
+                    </div>
+                    <strong>{{ holding.weight }}</strong>
+                  </div>
+                {% endfor %}
+              </div>
+            </div>
+          </div>
+        </section>
+      {% endif %}
+
+      {% if ai_summary %}
+        <section class="tool-panel analyst-panel">
+          <div class="section-line">
+            <div>
+              <span class="eyebrow">AI interpretation</span>
+              <h2>Analyst brief</h2>
+            </div>
+            <span>Portfolio context</span>
+          </div>
+
+          <div class="analyst-intro">
+            <span class="analyst-mark">AI</span>
+            <div>
+              <span>Portfolio analyst</span>
+              <h3>{{ ai_summary.headline }}</h3>
+              <p>{{ ai_summary.overview }}</p>
+            </div>
+          </div>
+
+          {% if ai_summary.key_points %}
+            <div class="analyst-points">
+              {% for point in ai_summary.key_points %}
+                <div>
+                  <span>{{ forloop.counter|stringformat:"02d" }}</span>
+                  <p>{{ point }}</p>
+                </div>
+              {% endfor %}
+            </div>
+          {% endif %}
+
+          {% if ai_summary.disclaimer %}
+            <p class="analyst-disclaimer">{{ ai_summary.disclaimer }}</p>
+          {% endif %}
+        </section>
+      {% elif ai_error %}
+        <section class="inline-error">
+          <strong>AI analyst unavailable</strong>
+          <span>{{ ai_error }}</span>
+        </section>
+      {% endif %}
+
+      {% if display_result %}
+        <section class="result-lower-grid">
+          <section class="tool-panel chat-panel">
+            <div class="section-line">
+              <div>
+                <span class="eyebrow">Follow-up analysis</span>
+                <h2>Ask the analyst</h2>
+              </div>
+              <span>Context loaded</span>
+            </div>
+
+            <div id="ai-chat-messages" class="ai-chat-messages" aria-live="polite">
+              <div class="ai-message assistant">
+                The verified optimizer result is loaded. Ask about risk, allocation, or any metric.
+              </div>
+            </div>
+
+            <form id="ai-question-form" class="ai-chat-form" method="post" action="{% url 'ask_ai_question' %}">
+              {% csrf_token %}
+              <label for="ai-question">Question</label>
+              <textarea
+                id="ai-question"
+                name="question"
+                rows="3"
+                maxlength="500"
+                placeholder="What does this Sharpe ratio mean?"
+                required
+              ></textarea>
+              <div class="ai-chat-actions">
+                <span id="ai-chat-status" class="ai-chat-status" aria-live="polite"></span>
+                <button id="ai-question-submit" class="primary-button" type="submit">
+                  Ask analyst
+                </button>
+              </div>
+            </form>
+          </section>
+
+          {% if display_request %}
+            <section class="tool-panel inputs-panel">
+              <div class="section-line">
+                <div>
+                  <span class="eyebrow">Run configuration</span>
+                  <h2>Inputs</h2>
+                </div>
+              </div>
+
+              <dl class="request-summary">
+                <div>
+                  <dt>Market</dt>
+                  <dd>{{ display_request.exchange }}</dd>
+                </div>
+                <div>
+                  <dt>Tickers</dt>
+                  <dd>{{ display_request.tickers }}</dd>
+                </div>
+                <div>
+                  <dt>Date range</dt>
+                  <dd>{{ display_request.date_range }}</dd>
+                </div>
+                <div>
+                  <dt>Objective</dt>
+                  <dd>{{ display_request.optimization_goal }}</dd>
+                </div>
+                <div>
+                  <dt>Risk-free rate</dt>
+                  <dd>{{ display_request.risk_free_rate }}</dd>
+                </div>
+              </dl>
+            </section>
+          {% endif %}
+        </section>
+      {% endif %}
+    </main>
+
+    <script src="{% static 'js/result.js' %}"></script>
+  </body>
+</html>
